@@ -5,8 +5,8 @@ import {
   Home, Layers3, LoaderCircle, Monitor, Plus, Search, Settings, ShieldCheck,
   Sparkles, Trash2, UserRound, WandSparkles, Zap
 } from "lucide-react";
-import { addProfile, deleteProfile, desktop, javaVersion, profiles, searchModrinth, versions } from "./lib/api";
-import type { GameVersion, Page, Profile, Project, ProjectKind } from "./types";
+import { addProfile, deleteProfile, desktop, javaVersion, profiles, runtimeProfile, searchModrinth, versions } from "./lib/api";
+import type { GameVersion, Page, Profile, Project, ProjectKind, RuntimeProfile } from "./types";
 
 const nav: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Home", icon: Home },
@@ -31,6 +31,9 @@ export default function App() {
   const [username, setUsername] = useState("");
   const [modal, setModal] = useState(false);
   const [filter, setFilter] = useState("release");
+  const [loader, setLoader] = useState("fabric");
+  const [runtimeInfo, setRuntimeInfo] = useState<RuntimeProfile | null>(null);
+  const [runtimeLoading, setRuntimeLoading] = useState(false);
 
   const active = users.find(p => p.id === selected) || users[0];
   const latest = gameVersions.find(v => v.type === "release");
@@ -85,6 +88,23 @@ export default function App() {
       setMessage(String(e));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function inspectRuntime(version: string) {
+    setRuntimeLoading(true);
+    setRuntimeInfo(null);
+    const parts = version.split(/[+-]/)[0].split(".").map(Number);
+    const legacyLoader = parts[0] === 1 && (parts[1] ?? 0) < 14;
+    const requestedLoader = legacyLoader ? "forge" : loader;
+    try {
+      const profile = await runtimeProfile(version, requestedLoader);
+      setRuntimeInfo(profile);
+      setMessage("Runtime compatibility profile resolved");
+    } catch (e) {
+      setMessage(String(e));
+    } finally {
+      setRuntimeLoading(false);
     }
   }
 
@@ -190,8 +210,9 @@ export default function App() {
 
           {page === "versions" && <>
             <PageHeading eyebrow="GAME LIBRARY" title="Game versions" description="Choose the Minecraft Java version you want to explore." />
-            <div className="toolbar"><div className="filter-tabs">{["release", "snapshot", "all"].map(x => <button key={x} className={filter === x ? "selected" : ""} onClick={() => setFilter(x)}>{x === "all" ? "All versions" : x[0].toUpperCase() + x.slice(1) + "s"}</button>)}</div><span className="result-count">{gameVersions.length} versions found</span></div>
-            <div className="version-list">{gameVersions.filter(v => filter === "all" || v.type === filter).slice(0, 100).map(v => <div className="version-row" key={v.id}><div className="version-symbol"><Layers3 size={18} /></div><div className="version-main"><b>Minecraft {v.id}</b><small>{v.type} release <span>·</span> {new Date(v.releaseTime).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</small></div><span className={"version-tag " + v.type}>{v.type}</span><button className="row-action" onClick={() => setMessage("Version details are available. Download and launch support is still under development.")}>Details <ArrowUpRight size={13} /></button></div>)}</div>
+            <div className="toolbar"><div className="filter-tabs">{["release", "snapshot", "all"].map(x => <button key={x} className={filter === x ? "selected" : ""} onClick={() => setFilter(x)}>{x === "all" ? "All versions" : x[0].toUpperCase() + x.slice(1) + "s"}</button>)}</div><div className="version-tools"><select value={loader} onChange={e => setLoader(e.target.value)} aria-label="Preferred mod loader"><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option><option value="vanilla">Vanilla</option></select><span className="result-count">{gameVersions.length} versions found</span></div></div>
+            <div className="version-list">{gameVersions.filter(v => filter === "all" || v.type === filter).slice(0, 100).map(v => <div className="version-row" key={v.id}><div className="version-symbol"><Layers3 size={18} /></div><div className="version-main"><b>Minecraft {v.id}</b><small>{v.type} release <span>·</span> {new Date(v.releaseTime).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</small></div><span className={"version-tag " + v.type}>{v.type}</span><button className="row-action" disabled={runtimeLoading} onClick={() => void inspectRuntime(v.id)}>{runtimeLoading ? <LoaderCircle className="spin" size={13} /> : "Check compatibility"} <ArrowUpRight size={13} /></button></div>)}</div>
+            {runtimeInfo && <section className="surface runtime-panel"><div><div className="section-kicker">COMPATIBILITY RESOLVED</div><h3>Minecraft {runtimeInfo.gameVersion}</h3><p>{runtimeInfo.generation.replaceAll("-", " ")} · {runtimeInfo.clientModProfile}</p></div><div className="runtime-facts"><span>JAVA <b>{runtimeInfo.javaMajor}</b></span><span>DEFAULT <b>{runtimeInfo.defaultLoader}</b></span><span>AVAILABLE <b>{runtimeInfo.supportedLoaders.join(", ")}</b></span></div><div className="runtime-note">This validates the runtime profile only. Game installation and launching are not implemented yet.</div></section>}
           </>}
 
           {page === "mods" && <>
