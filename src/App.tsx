@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, Blocks, Check, ChevronDown,
   ChevronRight, CircleHelp, Command, Cpu, Download, Gamepad2, HardDrive,
   Home, Layers3, LoaderCircle, Monitor, Plus, Search, Settings, ShieldCheck,
-  Sparkles, Trash2, UserRound, WandSparkles, Zap, Shield, KeyRound
+  Sparkles, Trash2, UserRound, WandSparkles, Zap, Shield
 } from "lucide-react";
 import { addProfile, deleteProfile, desktop, javaVersion, profiles, runtimeProfile, searchModrinth, versions, versionAdminState, setupVersionOwner, grantVersionManager, revokeVersionManager, saveCustomVersion, deleteCustomVersion } from "./lib/api";
 import type { GameVersion, Page, Profile, Project, ProjectKind, RuntimeProfile, VersionAdminState } from "./types";
