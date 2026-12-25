@@ -10,13 +10,14 @@ fn parse_version(version:&str)->Result<(u32,u32,u32),String>{
  if let (Some(a),Some(b))=(major,minor){return Ok((a,b,patch))}
  let bytes=stable.as_bytes();
  if bytes.len()>=4 && bytes[0..2].iter().all(|b|b.is_ascii_digit()) && bytes[2]==b'w'{return Ok((stable[0..2].parse().unwrap_or(0),0,0))}
+ if stable.bytes().any(|b|b.is_ascii_digit()) && stable.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'.'||b==b'-'||b==b'_'){return Ok((0,0,0))}
  Err(format!("Unsupported Minecraft version identifier: {version}"))
 }
 pub fn resolve_runtime_profile(version:&str,requested_loader:&str)->Result<RuntimeProfile,String>{
  let (major,minor,patch)=parse_version(version)?; let id=version.trim();
  let snapshot=id.as_bytes().get(2)==Some(&b'w') && id.contains('w');
  let legacy=major==1 && minor<14;
- let java=if snapshot {if major>=24{21}else if major>=22{17}else if major>=21{16}else{8}} else if major>=26{25}else if major==1&&minor>=21{21}else if major==1&&minor==20&&patch>=5{21}else if major==1&&minor>=18{17}else if major==1&&minor==17{16}else{8};
+ let java=if snapshot {if major>=26{25}else if major>=24{21}else if major>=22{17}else if major>=21{16}else{8}} else if major>=26{25}else if major==1&&minor>=21{21}else if major==1&&minor==20&&patch>=5{21}else if major==1&&minor>=18{17}else if major==1&&minor==17{16}else{8};
  let mut loaders=vec!["vanilla".to_string(),"forge".to_string()];
  if !legacy {loaders.extend(["fabric".to_string(),"quilt".to_string()]);}
  if major>1||(major==1&&(minor>20||(minor==20&&patch>=1))){loaders.push("neoforge".to_string());}
