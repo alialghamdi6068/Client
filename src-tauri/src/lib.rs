@@ -1,5 +1,6 @@
 mod runtime;
 mod version_admin;
+mod minecraft;
 
 
 use md5::{Digest, Md5};
@@ -144,6 +145,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_game_versions, get_runtime_profile, get_profiles, create_profile, delete_profile, search_modrinth, detect_java,
+            minecraft::install_vanilla_version,
             version_admin::get_version_admin_state, version_admin::setup_version_owner,
             version_admin::grant_version_manager, version_admin::revoke_version_manager, version_admin::save_custom_version, version_admin::delete_custom_version
         ])
