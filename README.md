@@ -1,22 +1,51 @@
 # Ali Client
 
-A Windows-first Minecraft Java launcher built with Tauri 2, Rust, React and TypeScript.
+A Windows-first Minecraft Java launcher and in-game client built with Tauri 2, Rust, React and TypeScript.
 
-## Current status
-This is the initial development foundation. It includes the desktop UI, local offline profiles, Mojang version-manifest browsing, Modrinth project search, Java detection, and CI. The full Minecraft installation and game-launch pipeline and official Microsoft/Xbox/Minecraft authentication are not implemented yet; this repository does not claim those systems are complete.
+## Supported game generations
+
+Ali Client is designed around two separate compatibility tracks:
+
+- **Legacy 1.8.9:** dedicated Forge profile, Java 8 runtime, and a separate legacy client-mod implementation.
+- **Modern releases:** independent modern runtime profile with Fabric as the initial client-mod target. Forge and Quilt are available where the selected Minecraft version supports them; NeoForge is offered from 1.20.1 onward.
+- Runtime selection validates the requested Minecraft version and loader before a launch profile can be prepared.
+
+Java requirements are selected per game generation: Java 8 for 1.8.9 and older supported releases, Java 16 for 1.17, Java 17 for 1.18–1.20.4, Java 21 for 1.20.5–1.21.x, and Java 25 for 26.1+.
+
+See [docs/compatibility.md](docs/compatibility.md) for the current matrix and implementation boundaries.
+
+## Current implementation status
+
+Implemented foundation:
+- Desktop UI and Tauri/Rust bridge.
+- Mojang version-manifest browsing.
+- Local offline profiles.
+- Modrinth project search.
+- Java detection.
+- Runtime compatibility resolver for legacy and modern game generations, with Rust unit tests.
+
+Not implemented yet:
+- Microsoft/Xbox/Minecraft OAuth and secure token storage.
+- Downloading and verifying game assets, libraries, and client jars.
+- Installing Forge/Fabric/NeoForge/Quilt automatically.
+- Launching a complete game process.
+- Ali in-game Java mod modules, HUD editor, and cosmetics.
 
 Offline profiles are local identities only. They do not bypass Minecraft ownership checks or authenticate with online-mode servers. Microsoft sign-in must use an app registration owned by this project; never reuse another launcher's client ID.
 
 ## Requirements
+
 - Windows 10/11 x64
 - Node.js 20+
 - Rust stable
 - Microsoft C++ Build Tools and WebView2 runtime
 
 ## Run
-```bash
+
+\`\`\`bash
 npm install
 npm run tauri dev
-```
-Frontend preview: `npm run dev`
-Production build: `npm run tauri build`
+\`\`\`
+
+Frontend preview: \`npm run dev\`  
+Production build: \`npm run tauri build\`

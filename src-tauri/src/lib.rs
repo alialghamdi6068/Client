@@ -1,3 +1,5 @@
+mod runtime;
+
 use md5::{Digest, Md5};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -63,6 +65,11 @@ async fn get_game_versions() -> Result<Vec<ManifestVersion>, String> {
     if !response.status().is_success() { return Err(format!("Mojang returned HTTP {}", response.status())); }
     let manifest: VersionManifest = response.json().await.map_err(|e| format!("Invalid Mojang manifest: {e}"))?;
     Ok(manifest.versions)
+}
+
+#[tauri::command]
+fn get_runtime_profile(version: String, loader: String) -> Result<runtime::RuntimeProfile, String> {
+    runtime::resolve_runtime_profile(&version, &loader)
 }
 
 #[tauri::command]
@@ -134,7 +141,7 @@ fn detect_java() -> Result<String, String> {
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            get_game_versions, get_profiles, create_profile, delete_profile, search_modrinth, detect_java
+            get_game_versions, get_runtime_profile, get_profiles, create_profile, delete_profile, search_modrinth, detect_java
         ])
         .run(tauri::generate_context!())
         .expect("error while running Ali Client");

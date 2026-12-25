@@ -1,0 +1,25 @@
+# Ali Client compatibility matrix
+
+This matrix is the runtime-selection contract. It does not claim that every loader installer or in-game client mod is already implemented.
+
+| Minecraft version | Runtime generation | Initial loader | Java major | Notes |
+|---|---|---|---:|---|
+| 1.8.9 | Legacy | Forge | 8 | Separate legacy client-mod target; never mix with modern Fabric modules. |
+| 1.9–1.13.x | Legacy-compatible | Forge / Vanilla | 8 | Vanilla/Forge runtime track; Ali custom-mod support is not promised yet. |
+| 1.14–1.16.5 | Modern | Fabric / Forge / Quilt / Vanilla | 8 | Loader availability depends on published artifacts. |
+| 1.17.x | Modern | Fabric / Forge / Quilt / Vanilla | 16 | Version-specific Java runtime. |
+| 1.18–1.20.4 | Modern | Fabric / Forge / Quilt / Vanilla | 17 | Version-specific Java runtime. |
+| 1.20.5–1.21.x | Modern | Fabric / Forge / Quilt / Vanilla | 21 | NeoForge is exposed from 1.20.1 where supported by that release. |
+| 26.1+ | Modern | Vanilla / compatible loaders | 25 | Loader artifact availability must be checked before installation. |
+
+## Runtime rules
+
+- The launcher must read the selected version's Mojang metadata before resolving a real launch command. The Java table above is a compatibility fallback, not a replacement for per-version metadata.
+- A requested loader is validated against the version family before any files are downloaded.
+- 1.8.9 uses its own Forge-based client-mod artifact and Java 8 runtime. It must not load modern Fabric client modules.
+- Modern client mods target Fabric first. Additional loaders require separate compatibility builds or verified loader adapters.
+- Offline profiles are not Microsoft accounts and do not provide access to online-mode servers.
+
+## Current boundary
+
+The Rust resolver and unit tests are implemented. Download/install orchestration, library natives, asset integrity checks, official Microsoft authentication, game process launch, Forge/Fabric installers, and the in-game mod projects remain future implementation work.
