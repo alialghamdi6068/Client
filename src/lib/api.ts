@@ -49,3 +49,18 @@ export async function runtimeProfile(version: string, loader: string): Promise<R
   const clientModProfile = legacy189 ? "ali-legacy-forge-1.8.9" : preFabric ? "external-loader-mods-only" : ({ fabric: "ali-modern-fabric", forge: "ali-modern-forge", neoforge: "ali-modern-neoforge", quilt: "ali-modern-quilt" } as Record<string, string>)[loader] || "none";
   return { gameVersion: version, generation: legacy189 ? "legacy-1.8.9" : preFabric ? "legacy-pre-fabric" : "modern", javaMajor, defaultLoader: legacy189 || preFabric ? "forge" : "fabric", supportedLoaders, clientModProfile };
 }
+
+export async function versionAdminState(): Promise<import("../types").VersionAdminState> {
+ if(!desktop) return {ownerConfigured:false,managerCount:0,customVersions:[]};
+ return invoke("get_version_admin_state");
+}
+export async function setupVersionOwner(pin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("setup_version_owner",{pin});}
+export async function grantVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("grant_version_manager",{ownerPin,managerPin});}
+export async function saveCustomVersion(data:{pin:string;id:string;versionType:string;metadataUrl:string;javaMajor:number|null;loader:string}):Promise<import("../types").CustomVersion>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("save_custom_version",data);}
+export async function deleteCustomVersion(pin:string,id:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("delete_custom_version",{pin,id});}
+
+export async function versionAdminState():Promise<import("../types").VersionAdminState>{if(!desktop)return{ownerConfigured:false,managerCount:0,customVersions:[]};return invoke("get_version_admin_state");}
+export async function setupVersionOwner(pin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("setup_version_owner",{pin});}
+export async function grantVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("grant_version_manager",{ownerPin,managerPin});}
+export async function saveCustomVersion(data:{pin:string;id:string;versionType:string;metadataUrl:string;javaMajor:number|null;loader:string}):Promise<import("../types").CustomVersion>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("save_custom_version",data);}
+export async function deleteCustomVersion(pin:string,id:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("delete_custom_version",{pin,id});}
