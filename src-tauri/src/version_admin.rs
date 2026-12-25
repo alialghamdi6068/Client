@@ -13,7 +13,7 @@ struct Store{owner_pin_hash:Option<String>,manager_pin_hashes:Vec<String>,custom
 pub struct State{pub owner_configured:bool,pub manager_count:usize,pub custom_versions:Vec<CustomVersion>}
 fn path(app:&tauri::AppHandle)->Result<PathBuf,String>{let d=app.path().app_data_dir().map_err(|e|e.to_string())?;fs::create_dir_all(&d).map_err(|e|e.to_string())?;Ok(d.join("version-admin.json"))}
 fn read(app:&tauri::AppHandle)->Result<Store,String>{let p=path(app)?;if !p.exists(){return Ok(Store::default())}serde_json::from_slice(&fs::read(p).map_err(|e|e.to_string())?).map_err(|e|e.to_string())}
-fn write(app:&tauri::AppHandle,s:&Store)->Result<(),String>{let p=path(app)?;let t=p.with_extension("tmp");fs::write(&t,serde_json::to_vec_pretty(s).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;fs::rename(t,p).map_err(|e|e.to_string())}
+fn write(app:&tauri::AppHandle,s:&Store)->Result<(),String>{let p=path(app)?;let t=p.with_extension("tmp");fs::write(&t,serde_json::to_vec_pretty(s).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;if p.exists(){fs::remove_file(&p).map_err(|e|e.to_string())?;}fs::rename(t,p).map_err(|e|e.to_string())}
 fn hash(pin:&str)->String{format!("{:x}",Sha256::digest(format!("AliClient::VersionManager::v1::{pin}").as_bytes()))}
 fn valid(pin:&str)->bool{(8..=128).contains(&pin.len())}
 fn owner(s:&Store,p:&str)->bool{s.owner_pin_hash.as_deref()==Some(hash(p).as_str())}
@@ -32,3 +32,14 @@ fn manager(s:&Store,p:&str)->bool{let h=hash(p);owner(s,p)||s.manager_pin_hashes
  let v=CustomVersion{id,version_type,metadata_url:url.to_string(),java_major,loader,created_at:format!("{:?}",std::time::SystemTime::now())};s.custom_versions.push(v.clone());write(&app,&s)?;Ok(v)
 }
 #[tauri::command] pub fn delete_custom_version(app:tauri::AppHandle,pin:String,id:String)->Result<(),String>{let mut s=read(&app)?;if !manager(&s,&pin){return Err("Manager permission is required.".into())}let n=s.custom_versions.len();s.custom_versions.retain(|v|v.id!=id);if n==s.custom_versions.len(){return Err("Custom version was not found.".into())}write(&app,&s)}
+
+#[tauri::command]
+pub fn revoke_version_manager(app:tauri::AppHandle,owner_pin:String,manager_pin:String)->Result<(),String>{
+ let mut s=read(&app)?;
+ if !owner(&s,&owner_pin){return Err("Only the Owner can revoke Manager access.".into())}
+ let target=hash(&manager_pin);
+ let before=s.manager_pin_hashes.len();
+ s.manager_pin_hashes.retain(|v|v!=&target);
+ if before==s.manager_pin_hashes.len(){return Err("That Manager PIN was not found.".into())}
+ write(&app,&s)
+}
