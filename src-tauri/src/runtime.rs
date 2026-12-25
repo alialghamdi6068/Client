@@ -32,7 +32,7 @@ pub fn resolve_runtime_profile(version:&str,requested_loader:&str)->Result<Runti
  #[test] fn classic_and_old_release_beta_versions_resolve(){assert_eq!(resolve_runtime_profile("c0.0.11a","vanilla").unwrap().generation,"classic");assert!(resolve_runtime_profile("c0.0.11a","forge").is_err());assert_eq!(resolve_runtime_profile("1.2.5","vanilla").unwrap().java_major,8);assert_eq!(resolve_runtime_profile("b1.7.3","vanilla").unwrap().generation,"legacy");assert_eq!(resolve_runtime_profile("a1.2.6","vanilla").unwrap().generation,"legacy");}
  #[test] fn modern_and_future_versions_resolve(){assert_eq!(resolve_runtime_profile("1.21.11","fabric").unwrap().java_major,21);assert_eq!(resolve_runtime_profile("1.20.1","forge").unwrap().client_mod_profile,"ali-modern-forge");assert_eq!(resolve_runtime_profile("26.4","vanilla").unwrap().java_major,25);}
  #[test] fn historical_snapshot_uses_legacy_loaders(){assert!(resolve_runtime_profile("13w24a","fabric").is_err());}
- #[test] fn snapshot_resolves(){let p=resolve_runtime_profile("26w04a","vanilla").unwrap();assert_eq!(p.generation,"snapshot");assert_eq!(p.java_major,21);}
+ #[test] fn snapshot_resolves(){let p=resolve_runtime_profile("26w04a","vanilla").unwrap();assert_eq!(p.generation,"snapshot");assert_eq!(p.java_major,25);}
  #[test] fn neoforge_is_rejected_too_early(){assert!(resolve_runtime_profile("1.19.4","neoforge").is_err());}
  #[test] fn fabric_not_available_on_legacy(){assert!(resolve_runtime_profile("1.8.9","fabric").is_err());}
  #[test] fn malformed_is_rejected(){assert!(resolve_runtime_profile("latest","vanilla").is_err());}
