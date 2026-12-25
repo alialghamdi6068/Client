@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { GameVersion, Profile, Project, ProjectKind } from "../types";
+import type { GameVersion, Profile, Project, ProjectKind, RuntimeProfile } from "../types";
 
 const previewVersions: GameVersion[] = [
   { id: "1.21.11", type: "release", url: "", releaseTime: "2026-12-09T00:00:00Z" },
@@ -33,4 +33,19 @@ export async function searchModrinth(query: string, kind: ProjectKind): Promise<
 }
 export async function javaVersion(): Promise<string> {
   return desktop ? invoke<string>("detect_java") : "Preview only";
+}
+
+export async function runtimeProfile(version: string, loader: string): Promise<RuntimeProfile> {
+  if (desktop) return invoke<RuntimeProfile>("get_runtime_profile", { version, loader });
+  const [major, minor, patch = 0] = version.split(/[+-]/)[0].split(".").map(Number);
+  if (!Number.isFinite(major) || !Number.isFinite(minor) || (major === 1 && (minor < 8 || (minor === 8 && patch < 9)))) {
+    throw new Error("Ali Client supports Minecraft 1.8.9 and newer releases.");
+  }
+  const preFabric = major === 1 && minor < 14;
+  const legacy189 = major === 1 && minor === 8 && patch === 9;
+  const supportedLoaders = ["vanilla", "forge", ...(preFabric ? [] : ["fabric", "quilt"]), ...((major > 1 || (major === 1 && (minor > 20 || (minor === 20 && patch >= 1)))) ? ["neoforge"] : [])];
+  if (!supportedLoaders.includes(loader)) throw new Error(`Loader '${loader}' is not supported for Minecraft ${version}. Available: ${supportedLoaders.join(", ")}`);
+  const javaMajor = major >= 26 ? 25 : major === 1 && minor >= 21 ? 21 : major === 1 && minor === 20 && patch >= 5 ? 21 : major === 1 && minor >= 18 ? 17 : major === 1 && minor === 17 ? 16 : 8;
+  const clientModProfile = legacy189 ? "ali-legacy-forge-1.8.9" : preFabric ? "external-loader-mods-only" : ({ fabric: "ali-modern-fabric", forge: "ali-modern-forge", neoforge: "ali-modern-neoforge", quilt: "ali-modern-quilt" } as Record<string, string>)[loader] || "none";
+  return { gameVersion: version, generation: legacy189 ? "legacy-1.8.9" : preFabric ? "legacy-pre-fabric" : "modern", javaMajor, defaultLoader: legacy189 || preFabric ? "forge" : "fabric", supportedLoaders, clientModProfile };
 }
