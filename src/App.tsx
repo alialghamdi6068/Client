@@ -116,6 +116,8 @@ export default function App() {
     const requestedLoader = legacyLoader ? "forge" : (gameVersions.find(v=>v.id===version)?.loader || loader);
     try {
       const profile = await runtimeProfile(version, requestedLoader);
+      const customVersion = gameVersions.find(v => v.id === version && v.custom);
+      if (customVersion?.javaMajor) profile.javaMajor = customVersion.javaMajor;
       setRuntimeInfo(profile);
       setMessage("Runtime compatibility profile resolved");
     } catch (e) {
