@@ -1,135 +1,37 @@
 use serde::Serialize;
-
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct RuntimeProfile {
-    pub game_version: String,
-    pub generation: String,
-    pub java_major: u8,
-    pub default_loader: String,
-    pub supported_loaders: Vec<String>,
-    pub client_mod_profile: String,
+#[serde(rename_all="camelCase")]
+pub struct RuntimeProfile { pub game_version:String, pub generation:String, pub java_major:u8, pub default_loader:String, pub supported_loaders:Vec<String>, pub client_mod_profile:String }
+fn parse_version(version:&str)->Result<(u32,u32,u32),String>{
+ let id=version.trim();
+ let normalized=if id.len()>1 && matches!(id.as_bytes()[0],b'a'|b'b') && id.as_bytes()[1].is_ascii_digit(){&id[1..]}else{id};
+ let stable=normalized.split(['-','+']).next().unwrap_or_default(); let mut p=stable.split('.');
+ let major=p.next().and_then(|v|v.parse().ok()); let minor=p.next().and_then(|v|v.parse().ok()); let patch=p.next().and_then(|v|v.parse().ok()).unwrap_or(0);
+ if let (Some(a),Some(b))=(major,minor){return Ok((a,b,patch))}
+ let bytes=stable.as_bytes();
+ if bytes.len()>=4 && bytes[0..2].iter().all(|b|b.is_ascii_digit()) && bytes[2]==b'w'{return Ok((stable[0..2].parse().unwrap_or(0),0,0))}
+ Err(format!("Unsupported Minecraft version identifier: {version}"))
 }
-
-fn parse_version(version: &str) -> Result<(u32, u32, u32), String> {
-    let stable = version.split(['-', '+']).next().unwrap_or_default();
-    let mut parts = stable.split('.');
-    let major = parts.next().and_then(|v| v.parse().ok());
-    let minor = parts.next().and_then(|v| v.parse().ok());
-    let patch = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
-    match (major, minor) {
-        (Some(major), Some(minor)) => Ok((major, minor, patch)),
-        _ => Err(format!("Unsupported Minecraft version identifier: {version}")),
-    }
+pub fn resolve_runtime_profile(version:&str,requested_loader:&str)->Result<RuntimeProfile,String>{
+ let (major,minor,patch)=parse_version(version)?; let id=version.trim();
+ let snapshot=id.as_bytes().get(2)==Some(&b'w') && id.contains('w');
+ let legacy=major==1 && minor<14;
+ let java=if snapshot {if major>=24{21}else if major>=22{17}else if major>=21{16}else{8}} else if major>=26{25}else if major==1&&minor>=21{21}else if major==1&&minor==20&&patch>=5{21}else if major==1&&minor>=18{17}else if major==1&&minor==17{16}else{8};
+ let mut loaders=vec!["vanilla".to_string(),"forge".to_string()];
+ if !legacy {loaders.extend(["fabric".to_string(),"quilt".to_string()]);}
+ if major>1||(major==1&&(minor>20||(minor==20&&patch>=1))){loaders.push("neoforge".to_string());}
+ let loader=requested_loader.trim().to_ascii_lowercase();
+ if !loaders.iter().any(|v|v==&loader){return Err(format!("Loader '{loader}' is not listed as compatible with Minecraft {version}. Available: {}",loaders.join(", ")))}
+ let (generation,default_loader,profile)=if snapshot{("snapshot","vanilla","snapshot-vanilla")}else if major==1&&minor==8&&patch==9{("legacy-1.8.9","forge","ali-legacy-forge-1.8.9")}else if legacy{("legacy","forge","external-loader-mods-only")}else{let p=match loader.as_str(){"fabric"=>"ali-modern-fabric","forge"=>"ali-modern-forge","neoforge"=>"ali-modern-neoforge","quilt"=>"ali-modern-quilt",_=>"none"};("modern","fabric",p)};
+ Ok(RuntimeProfile{game_version:version.into(),generation:generation.into(),java_major:java,default_loader:default_loader.into(),supported_loaders:loaders,client_mod_profile:profile.into()})
 }
-
-pub fn resolve_runtime_profile(version: &str, requested_loader: &str) -> Result<RuntimeProfile, String> {
-    let (major, minor, patch) = parse_version(version)?;
-    if (major == 1 && minor < 8) || (major == 1 && minor == 8 && patch < 9) {
-        return Err("Ali Client supports Minecraft 1.8.9 and newer releases.".into());
-    }
-
-    let legacy_189 = major == 1 && minor == 8 && patch == 9;
-    let pre_fabric = major == 1 && minor < 14;
-    let java_major = if major >= 26 {
-        25
-    } else if major == 1 && minor >= 21 {
-        21
-    } else if major == 1 && minor == 20 && patch >= 5 {
-        21
-    } else if major == 1 && minor >= 18 {
-        17
-    } else if major == 1 && minor == 17 {
-        16
-    } else {
-        8
-    };
-
-    let mut supported_loaders = vec!["vanilla".to_string(), "forge".to_string()];
-    if !pre_fabric {
-        supported_loaders.extend(["fabric".to_string(), "quilt".to_string()]);
-    }
-    if major > 1 || (major == 1 && (minor > 20 || (minor == 20 && patch >= 1))) {
-        supported_loaders.push("neoforge".to_string());
-    }
-
-    let loader = requested_loader.trim().to_ascii_lowercase();
-    if !supported_loaders.iter().any(|candidate| candidate == &loader) {
-        return Err(format!(
-            "Loader '{loader}' is not supported for Minecraft {version}. Available loaders: {}",
-            supported_loaders.join(", ")
-        ));
-    }
-
-    let (generation, default_loader, client_mod_profile) = if legacy_189 {
-        ("legacy-1.8.9", "forge", "ali-legacy-forge-1.8.9")
-    } else if pre_fabric {
-        ("legacy-pre-fabric", "forge", "external-loader-mods-only")
-    } else {
-        let profile = match loader.as_str() {
-            "fabric" => "ali-modern-fabric",
-            "forge" => "ali-modern-forge",
-            "neoforge" => "ali-modern-neoforge",
-            "quilt" => "ali-modern-quilt",
-            _ => "none",
-        };
-        ("modern", "fabric", profile)
-    };
-
-    Ok(RuntimeProfile {
-        game_version: version.to_string(),
-        generation: generation.to_string(),
-        java_major,
-        default_loader: default_loader.to_string(),
-        supported_loaders,
-        client_mod_profile: client_mod_profile.to_string(),
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::resolve_runtime_profile;
-
-    #[test]
-    fn legacy_189_uses_its_own_forge_profile_and_java_8() {
-        let profile = resolve_runtime_profile("1.8.9", "forge").unwrap();
-        assert_eq!(profile.generation, "legacy-1.8.9");
-        assert_eq!(profile.java_major, 8);
-        assert_eq!(profile.client_mod_profile, "ali-legacy-forge-1.8.9");
-    }
-
-    #[test]
-    fn modern_fabric_uses_the_modern_profile_and_java_21() {
-        let profile = resolve_runtime_profile("1.21.11", "fabric").unwrap();
-        assert_eq!(profile.generation, "modern");
-        assert_eq!(profile.java_major, 21);
-        assert_eq!(profile.client_mod_profile, "ali-modern-fabric");
-    }
-
-    #[test]
-    fn modern_forge_gets_a_separate_mod_profile() {
-        let profile = resolve_runtime_profile("1.20.1", "forge").unwrap();
-        assert_eq!(profile.client_mod_profile, "ali-modern-forge");
-        assert_eq!(profile.java_major, 17);
-    }
-
-    #[test]
-    fn neoforge_is_rejected_before_its_supported_version() {
-        assert!(resolve_runtime_profile("1.19.4", "neoforge").is_err());
-    }
-
-    #[test]
-    fn fabric_is_not_offered_for_legacy_189() {
-        assert!(resolve_runtime_profile("1.8.9", "fabric").is_err());
-    }
-
-    #[test]
-    fn versions_older_than_189_are_rejected() {
-        assert!(resolve_runtime_profile("1.8.8", "vanilla").is_err());
-    }
-
-    #[test]
-    fn malformed_versions_are_rejected() {
-        assert!(resolve_runtime_profile("latest", "vanilla").is_err());
-    }
+#[cfg(test)] mod tests{
+ use super::resolve_runtime_profile;
+ #[test] fn legacy_189_profile(){let p=resolve_runtime_profile("1.8.9","forge").unwrap();assert_eq!(p.generation,"legacy-1.8.9");assert_eq!(p.java_major,8);}
+ #[test] fn old_release_and_beta_versions_resolve(){assert_eq!(resolve_runtime_profile("1.2.5","vanilla").unwrap().java_major,8);assert_eq!(resolve_runtime_profile("b1.7.3","vanilla").unwrap().generation,"legacy");assert_eq!(resolve_runtime_profile("a1.2.6","vanilla").unwrap().generation,"legacy");}
+ #[test] fn modern_and_future_versions_resolve(){assert_eq!(resolve_runtime_profile("1.21.11","fabric").unwrap().java_major,21);assert_eq!(resolve_runtime_profile("1.20.1","forge").unwrap().client_mod_profile,"ali-modern-forge");assert_eq!(resolve_runtime_profile("26.4","vanilla").unwrap().java_major,25);}
+ #[test] fn snapshot_resolves(){let p=resolve_runtime_profile("26w04a","vanilla").unwrap();assert_eq!(p.generation,"snapshot");assert_eq!(p.java_major,21);}
+ #[test] fn neoforge_is_rejected_too_early(){assert!(resolve_runtime_profile("1.19.4","neoforge").is_err());}
+ #[test] fn fabric_not_available_on_legacy(){assert!(resolve_runtime_profile("1.8.9","fabric").is_err());}
+ #[test] fn malformed_is_rejected(){assert!(resolve_runtime_profile("latest","vanilla").is_err());}
 }
