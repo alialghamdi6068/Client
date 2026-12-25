@@ -53,9 +53,7 @@ fn read_profiles(path: &PathBuf) -> Result<Vec<OfflineProfile>, String> {
 }
 fn write_profiles(path: &PathBuf, profiles: &[OfflineProfile]) -> Result<(), String> {
     let data = serde_json::to_vec_pretty(profiles).map_err(|e| e.to_string())?;
-    let temp = path.with_extension("json.tmp");
-    fs::write(&temp, data).map_err(|e| e.to_string())?;
-    fs::rename(temp, path).map_err(|e| e.to_string())
+    fs::write(path, data).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
