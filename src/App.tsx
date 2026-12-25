@@ -5,7 +5,7 @@ import {
   Home, Layers3, LoaderCircle, Monitor, Plus, Search, Settings, ShieldCheck,
   Sparkles, Trash2, UserRound, WandSparkles, Zap, Shield
 } from "lucide-react";
-import { addProfile, deleteProfile, desktop, javaVersion, profiles, runtimeProfile, searchModrinth, versions, versionAdminState, setupVersionOwner, grantVersionManager, revokeVersionManager, saveCustomVersion, deleteCustomVersion } from "./lib/api";
+import { addProfile, deleteProfile, desktop, javaVersion, profiles, runtimeProfile, searchModrinth, versions, versionAdminState, setupVersionOwner, grantVersionManager, revokeVersionManager, saveCustomVersion, deleteCustomVersion, installVanillaVersion } from "./lib/api";
 import type { GameVersion, Page, Profile, Project, ProjectKind, RuntimeProfile, VersionAdminState } from "./types";
 
 const nav: { id: Page; label: string; icon: typeof Home }[] = [
@@ -33,7 +33,7 @@ export default function App() {
   const [filter, setFilter] = useState("release");
   const [loader, setLoader] = useState("fabric");
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeProfile | null>(null);
-  const [runtimeLoading, setRuntimeLoading] = useState(false);
+  const [runtimeLoading, setRuntimeLoading] = useState(false);\n  const [installingVersion, setInstallingVersion] = useState("");\n  const [installResult, setInstallResult] = useState("");
   const [versionAdmin, setVersionAdmin] = useState<VersionAdminState>({ownerConfigured:false,managerCount:0,customVersions:[]});
   const [versionQuery,setVersionQuery]=useState("");
   const [ownerPin,setOwnerPin]=useState("");
@@ -110,7 +110,7 @@ export default function App() {
     }
   }
 
-  async function inspectRuntime(version: string) {
+  async function installVersion(version: string) {\n    if (!desktop) { setMessage("Install Minecraft from the Windows desktop app."); return; }\n    setInstallingVersion(version);\n    setInstallResult("");\n    setMessage("Downloading official Minecraft files for " + version + "…");\n    try {\n      const result = await installVanillaVersion(version);\n      setInstallResult("Minecraft " + result.version + " files downloaded. " + result.librariesDownloaded + " libraries and " + result.assetsDownloaded + " assets verified. Launch support is the next engine stage.");\n      setMessage("Minecraft files installed: " + version);\n    } catch (e) { setMessage(String(e)); }\n    finally { setInstallingVersion(""); }\n  }\n\n  async function inspectRuntime(version: string) {
     setRuntimeLoading(true);
     setRuntimeInfo(null);
     const parts = version.split(/[+-]/)[0].split(".").map(Number);
@@ -232,8 +232,8 @@ export default function App() {
           {page === "versions" && <>
             <PageHeading eyebrow="GAME LIBRARY" title="Game versions" description="Choose the Minecraft Java version you want to explore." />
             <div className="toolbar"><div className="filter-tabs">{["release","snapshot","old_beta","old_alpha","all"].map(x=><button key={x} className={filter===x?"selected":""} onClick={()=>setFilter(x)}>{x==="all"?"All versions":x==="old_beta"?"Beta":x==="old_alpha"?"Alpha":x[0].toUpperCase()+x.slice(1)+"s"}</button>)}</div><div className="version-tools"><select value={loader} onChange={e => setLoader(e.target.value)} aria-label="Preferred mod loader"><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option><option value="vanilla">Vanilla</option></select><input className="version-search" value={versionQuery} onChange={e=>setVersionQuery(e.target.value)} placeholder="Search versions…" aria-label="Search versions"/><button className="row-action" onClick={() => void refresh()}><Activity size={13}/> Refresh</button><span className="result-count">{gameVersions.length} versions found</span></div></div>
-            <div className="version-list">{gameVersions.filter(v => (filter === "all" || v.type === filter) && v.id.toLowerCase().includes(versionQuery.toLowerCase())).map(v => <div className="version-row" key={v.id}><div className="version-symbol"><Layers3 size={18} /></div><div className="version-main"><b>Minecraft {v.id}</b><small>{v.type} release <span>·</span> {new Date(v.releaseTime).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</small></div><span className={"version-tag " + v.type}>{v.custom ? "custom" : v.type}</span><button className="row-action" disabled={runtimeLoading} onClick={() => void inspectRuntime(v.id)}>{runtimeLoading ? <LoaderCircle className="spin" size={13} /> : "Check compatibility"} <ArrowUpRight size={13} /></button></div>)}</div>
-            {runtimeInfo && <section className="surface runtime-panel"><div><div className="section-kicker">COMPATIBILITY RESOLVED</div><h3>Minecraft {runtimeInfo.gameVersion}</h3><p>{runtimeInfo.generation.replaceAll("-", " ")} · {runtimeInfo.clientModProfile}</p></div><div className="runtime-facts"><span>JAVA <b>{runtimeInfo.javaMajor}</b></span><span>DEFAULT <b>{runtimeInfo.defaultLoader}</b></span><span>AVAILABLE <b>{runtimeInfo.supportedLoaders.join(", ")}</b></span></div><div className="runtime-note">This validates the runtime profile only. Game installation and launching are not implemented yet.</div></section>}
+            <div className="version-list">{gameVersions.filter(v => (filter === "all" || v.type === filter) && v.id.toLowerCase().includes(versionQuery.toLowerCase())).map(v => <div className="version-row" key={v.id}><div className="version-symbol"><Layers3 size={18} /></div><div className="version-main"><b>Minecraft {v.id}</b><small>{v.type} release <span>·</span> {new Date(v.releaseTime).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</small></div><span className={"version-tag " + v.type}>{v.custom ? "custom" : v.type}</span><button className="row-action" disabled={runtimeLoading} onClick={() => void inspectRuntime(v.id)}>{runtimeLoading ? <LoaderCircle className="spin" size={13} /> : "Check compatibility"} <ArrowUpRight size={13} /></button><button className="row-action" disabled={!desktop || !!installingVersion || v.custom} onClick={() => void installVersion(v.id)}>{installingVersion === v.id ? <LoaderCircle className="spin" size={13} /> : <Download size={13} />} {installingVersion === v.id ? "Installing…" : "Install"}</button></div>)}</div>
+            {installResult && <div className="info-strip"><Download size={16}/><span>{installResult}</span></div>}\n            {runtimeInfo && <section className="surface runtime-panel"><div><div className="section-kicker">COMPATIBILITY RESOLVED</div><h3>Minecraft {runtimeInfo.gameVersion}</h3><p>{runtimeInfo.generation.replaceAll("-", " ")} · {runtimeInfo.clientModProfile}</p></div><div className="runtime-facts"><span>JAVA <b>{runtimeInfo.javaMajor}</b></span><span>DEFAULT <b>{runtimeInfo.defaultLoader}</b></span><span>AVAILABLE <b>{runtimeInfo.supportedLoaders.join(", ")}</b></span></div><div className="runtime-note">Compatibility checks are informational. The current installer prepares official Vanilla game files; loader setup and game launching are separate pending stages.</div></section>}
           </>}
 
           {page === "mods" && <>
