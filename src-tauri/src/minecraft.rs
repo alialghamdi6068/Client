@@ -58,6 +58,7 @@ async fn download_verified(client: &reqwest::Client, url: &str, destination: &Pa
     let mut file = fs::File::create(&temporary).map_err(|e| e.to_string())?;
     file.write_all(&bytes).map_err(|e| e.to_string())?;
     file.sync_all().map_err(|e| e.to_string())?;
+    if destination.exists() { fs::remove_file(destination).map_err(|e| format!("Could not replace invalid cached file: {e}"))?; }
     fs::rename(&temporary, destination).map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -143,4 +144,13 @@ pub async fn install_vanilla_version(app: tauri::AppHandle, version: String) -> 
     let marker = version_dir.join("ali-install.json");
     fs::write(marker, serde_json::to_vec_pretty(&result).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_relative;
+    #[test]
+    fn accepts_mojang_relative_artifact_paths() { assert!(safe_relative("com/example/library/1.0/library-1.0.jar").is_ok()); }
+    #[test]
+    fn rejects_parent_and_absolute_paths() { assert!(safe_relative("../outside.jar").is_err()); assert!(safe_relative("/outside.jar").is_err()); }
 }
