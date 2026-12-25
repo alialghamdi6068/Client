@@ -23,3 +23,17 @@ This matrix is the runtime-selection contract. It does not claim that every load
 ## Current boundary
 
 The Rust resolver and unit tests are implemented. Download/install orchestration, library natives, asset integrity checks, official Microsoft authentication, game process launch, Forge/Fabric installers, and the in-game mod projects remain future implementation work.
+
+
+## Full catalog behavior
+
+The desktop app displays all entries returned by Mojang's version manifest, including `release`, `snapshot`, `old_beta`, and `old_alpha`. The UI does not truncate the result list. Mojang's manifest remains the source of truth for future official releases, including 26.4 when it is published.
+
+## Local version administration
+
+- First launch: configure an Owner PIN (8+ characters).
+- Owner: grant separate Manager PINs.
+- Owner and Managers: add/remove custom metadata entries.
+- Owner only: grant Manager access.
+- Metadata URLs must use HTTPS. PIN values are not stored in plaintext.
+- Custom entries do not claim that a matching installer or runnable game profile exists until the install/launch pipeline is implemented and tested.
