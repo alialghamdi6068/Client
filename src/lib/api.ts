@@ -52,12 +52,12 @@ export async function runtimeProfile(version: string, loader: string): Promise<R
 
 export async function versionAdminState(): Promise<import("../types").VersionAdminState> {
  if(!desktop) return {ownerConfigured:false,managerCount:0,customVersions:[]};
- return invoke("get_version_admin_state");
+ return invoke<import("../types").VersionAdminState>("get_version_admin_state");
 }
-export async function setupVersionOwner(pin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("setup_version_owner",{pin});}
-export async function grantVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("grant_version_manager",{ownerPin,managerPin});}
-export async function saveCustomVersion(data:{pin:string;id:string;versionType:string;metadataUrl:string;javaMajor:number|null;loader:string}):Promise<import("../types").CustomVersion>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("save_custom_version",data);}
-export async function deleteCustomVersion(pin:string,id:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("delete_custom_version",{pin,id});}
+export async function setupVersionOwner(pin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("setup_version_owner",{pin});}
+export async function grantVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("grant_version_manager",{ownerPin,managerPin});}
+export async function saveCustomVersion(data:{pin:string;id:string;versionType:string;metadataUrl:string;javaMajor:number|null;loader:string}):Promise<import("../types").CustomVersion>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<import("../types").CustomVersion>("save_custom_version",data);}
+export async function deleteCustomVersion(pin:string,id:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("delete_custom_version",{pin,id});}
 
 export async function versionAdminState():Promise<import("../types").VersionAdminState>{if(!desktop)return{ownerConfigured:false,managerCount:0,customVersions:[]};return invoke("get_version_admin_state");}
 export async function setupVersionOwner(pin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke("setup_version_owner",{pin});}
