@@ -6,3 +6,5 @@ export interface CustomVersion {id:string;versionType:string;metadataUrl:string;
 export interface VersionAdminState {ownerConfigured:boolean;managerCount:number;customVersions:CustomVersion[]}
 export interface Project {project_id:string;slug:string;title:string;description:string;project_type:string;downloads:number;icon_url?:string;author:string;categories:string[]}
 export interface RuntimeProfile { gameVersion: string; generation: string; javaMajor: number; defaultLoader: string; supportedLoaders: string[]; clientModProfile: string }
+
+export interface InstallResult { version:string; gameDirectory:string; clientJar:string; librariesDownloaded:number; assetsDownloaded:number; assetIndex:string; status:string }
