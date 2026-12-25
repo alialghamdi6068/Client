@@ -1,3 +1,4 @@
+use md5::{Digest, Md5};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf, process::Command};
@@ -80,7 +81,12 @@ fn create_profile(app: tauri::AppHandle, username: String) -> Result<OfflineProf
     if list.iter().any(|p| p.username.eq_ignore_ascii_case(&username)) {
         return Err("A local profile with that username already exists.".into());
     }
-    let offline_uuid = Uuid::new_v3(&Uuid::NAMESPACE_DNS, format!("OfflinePlayer:{username}").as_bytes());
+    let digest = Md5::digest(format!("OfflinePlayer:{username}").as_bytes());
+    let mut uuid_bytes = [0u8; 16];
+    uuid_bytes.copy_from_slice(&digest);
+    uuid_bytes[6] = (uuid_bytes[6] & 0x0f) | 0x30;
+    uuid_bytes[8] = (uuid_bytes[8] & 0x3f) | 0x80;
+    let offline_uuid = Uuid::from_bytes(uuid_bytes);
     let profile = OfflineProfile {
         id: Uuid::new_v4().to_string(),
         username,
