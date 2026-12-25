@@ -145,7 +145,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_game_versions, get_runtime_profile, get_profiles, create_profile, delete_profile, search_modrinth, detect_java,
             version_admin::get_version_admin_state, version_admin::setup_version_owner,
-            version_admin::grant_version_manager, version_admin::save_custom_version, version_admin::delete_custom_version
+            version_admin::grant_version_manager, version_admin::revoke_version_manager, version_admin::save_custom_version, version_admin::delete_custom_version
         ])
         .run(tauri::generate_context!())
         .expect("error while running Ali Client");
