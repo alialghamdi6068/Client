@@ -22,7 +22,7 @@ This matrix is the runtime-selection contract. It does not claim that every load
 
 ## Current boundary
 
-The Rust resolver and unit tests are implemented. Download/install orchestration, library natives, asset integrity checks, official Microsoft authentication, game process launch, Forge/Fabric installers, and the in-game mod projects remain future implementation work.
+The Rust resolver and unit tests are implemented. The first Vanilla file-preparation command downloads the official client JAR, library artifacts, asset index, and asset objects, verifying SHA-1 hashes where supplied. It does not yet evaluate OS-specific library rules, extract natives, provision Java, install Forge/Fabric/NeoForge/Quilt, authenticate Microsoft accounts, or launch the game. These remain future implementation work and must be tested on Windows before a version is described as playable.
 
 
 ## Full catalog behavior
@@ -37,3 +37,4 @@ The desktop app displays all entries returned by Mojang's version manifest, incl
 - Owner only: grant Manager access.
 - Metadata URLs must use HTTPS. PIN values are not stored in plaintext.
 - Custom entries do not claim that a matching installer or runnable game profile exists until the install/launch pipeline is implemented and tested.
+\n\n## Initial Vanilla installer\n\nThe desktop version list exposes an Install action for official Mojang manifest entries. Files are cached under the application data directory in `game/`, separated into `versions/`, `libraries/`, and `assets/`. The command rejects unsafe artifact paths and non-HTTPS URLs and verifies SHA-1 digests supplied by Mojang. Custom metadata entries are intentionally excluded from this installer.\n
