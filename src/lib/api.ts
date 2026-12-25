@@ -58,3 +58,5 @@ export async function setupVersionOwner(pin:string):Promise<void>{if(!desktop)th
 export async function grantVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("grant_version_manager",{ownerPin,managerPin});}
 export async function saveCustomVersion(data:{pin:string;id:string;versionType:string;metadataUrl:string;javaMajor:number|null;loader:string}):Promise<import("../types").CustomVersion>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<import("../types").CustomVersion>("save_custom_version",data);}
 export async function deleteCustomVersion(pin:string,id:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("delete_custom_version",{pin,id});}
+
+export async function revokeVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("revoke_version_manager",{ownerPin,managerPin});}
