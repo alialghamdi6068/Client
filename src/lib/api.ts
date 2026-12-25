@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { GameVersion, Profile, Project, ProjectKind, RuntimeProfile } from "../types";
+import type { GameVersion, InstallResult, Profile, Project, ProjectKind, RuntimeProfile } from "../types";
 
 const previewVersions: GameVersion[] = [
   { id: "1.21.11", type: "release", url: "", releaseTime: "2026-12-09T00:00:00Z" },
@@ -60,3 +60,8 @@ export async function saveCustomVersion(data:{pin:string;id:string;versionType:s
 export async function deleteCustomVersion(pin:string,id:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("delete_custom_version",{pin,id});}
 
 export async function revokeVersionManager(ownerPin:string,managerPin:string):Promise<void>{if(!desktop)throw new Error("Use the desktop app for administration.");return invoke<void>("revoke_version_manager",{ownerPin,managerPin});}
+
+export async function installVanillaVersion(version: string): Promise<InstallResult> {
+  if (!desktop) throw new Error("Minecraft installation is available in the Windows desktop app only.");
+  return invoke<InstallResult>("install_vanilla_version", { version });
+}
