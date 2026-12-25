@@ -3,10 +3,10 @@ import {
   Activity, ArrowUpRight, Blocks, Check, ChevronDown,
   ChevronRight, CircleHelp, Command, Cpu, Download, Gamepad2, HardDrive,
   Home, Layers3, LoaderCircle, Monitor, Plus, Search, Settings, ShieldCheck,
-  Sparkles, Trash2, UserRound, WandSparkles, Zap
+  Sparkles, Trash2, UserRound, WandSparkles, Zap, Shield, KeyRound
 } from "lucide-react";
-import { addProfile, deleteProfile, desktop, javaVersion, profiles, runtimeProfile, searchModrinth, versions } from "./lib/api";
-import type { GameVersion, Page, Profile, Project, ProjectKind, RuntimeProfile } from "./types";
+import { addProfile, deleteProfile, desktop, javaVersion, profiles, runtimeProfile, searchModrinth, versions, versionAdminState, setupVersionOwner, grantVersionManager, saveCustomVersion, deleteCustomVersion } from "./lib/api";
+import type { GameVersion, Page, Profile, Project, ProjectKind, RuntimeProfile, VersionAdminState } from "./types";
 
 const nav: { id: Page; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Home", icon: Home },
@@ -33,7 +33,7 @@ export default function App() {
   const [filter, setFilter] = useState("release");
   const [loader, setLoader] = useState("fabric");
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeProfile | null>(null);
-  const [runtimeLoading, setRuntimeLoading] = useState(false);
+  const [runtimeLoading, setRuntimeLoading] = useState(false);\n  const [versionAdmin, setVersionAdmin] = useState<VersionAdminState>({ownerConfigured:false,managerCount:0,customVersions:[]});\n  const [versionQuery,setVersionQuery]=useState("");\n  const [ownerPin,setOwnerPin]=useState("");\n  const [newManagerPin,setNewManagerPin]=useState("");\n  const [adminPin,setAdminPin]=useState("");\n  const [customId,setCustomId]=useState("");\n  const [customType,setCustomType]=useState("custom");\n  const [customUrl,setCustomUrl]=useState("");\n  const [customJava,setCustomJava]=useState("21");\n  const [customLoader,setCustomLoader]=useState("vanilla");
 
   const active = users.find(p => p.id === selected) || users[0];
   const latest = gameVersions.find(v => v.type === "release");
@@ -54,7 +54,7 @@ export default function App() {
     void javaVersion().then(setJava).catch(() => setJava("Not detected"));
   }, []);
 
-  async function create() {
+  async function refreshAdmin(){try{const s=await versionAdminState();setVersionAdmin(s);setGameVersions(current=>[...current.filter(v=>!v.custom),...s.customVersions.map(c=>({id:c.id,type:c.versionType,url:c.metadataUrl,releaseTime:c.createdAt,custom:true,metadataUrl:c.metadataUrl,javaMajor:c.javaMajor??undefined,loader:c.loader}))]);}catch(e){setMessage(String(e));}}\n  async function createOwner(){try{await setupVersionOwner(ownerPin);setOwnerPin("");await refreshAdmin();setMessage("Owner security configured");}catch(e){setMessage(String(e));}}\n  async function addManager(){try{await grantVersionManager(ownerPin,newManagerPin);setNewManagerPin("");await refreshAdmin();setMessage("Manager permission granted");}catch(e){setMessage(String(e));}}\n  async function addCustom(){try{await saveCustomVersion({pin:adminPin,id:customId.trim(),versionType:customType,metadataUrl:customUrl.trim(),javaMajor:customJava?Number(customJava):null,loader:customLoader});setCustomId("");setCustomUrl("");await refreshAdmin();setMessage("Custom version added");}catch(e){setMessage(String(e));}}\n  async function removeCustom(id:string){try{await deleteCustomVersion(adminPin,id);await refreshAdmin();setMessage("Custom version removed");}catch(e){setMessage(String(e));}}\n\n  async function create() {
     try {
       const p = await addProfile(username.trim());
       setUsers(current => [...current, p]);
@@ -96,7 +96,7 @@ export default function App() {
     setRuntimeInfo(null);
     const parts = version.split(/[+-]/)[0].split(".").map(Number);
     const legacyLoader = parts[0] === 1 && (parts[1] ?? 0) < 14;
-    const requestedLoader = legacyLoader ? "forge" : loader;
+    const requestedLoader = legacyLoader ? "forge" : (gameVersions.find(v=>v.id===version)?.loader || loader);
     try {
       const profile = await runtimeProfile(version, requestedLoader);
       setRuntimeInfo(profile);
@@ -210,8 +210,8 @@ export default function App() {
 
           {page === "versions" && <>
             <PageHeading eyebrow="GAME LIBRARY" title="Game versions" description="Choose the Minecraft Java version you want to explore." />
-            <div className="toolbar"><div className="filter-tabs">{["release", "snapshot", "all"].map(x => <button key={x} className={filter === x ? "selected" : ""} onClick={() => setFilter(x)}>{x === "all" ? "All versions" : x[0].toUpperCase() + x.slice(1) + "s"}</button>)}</div><div className="version-tools"><select value={loader} onChange={e => setLoader(e.target.value)} aria-label="Preferred mod loader"><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option><option value="vanilla">Vanilla</option></select><span className="result-count">{gameVersions.length} versions found</span></div></div>
-            <div className="version-list">{gameVersions.filter(v => filter === "all" || v.type === filter).slice(0, 100).map(v => <div className="version-row" key={v.id}><div className="version-symbol"><Layers3 size={18} /></div><div className="version-main"><b>Minecraft {v.id}</b><small>{v.type} release <span>·</span> {new Date(v.releaseTime).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</small></div><span className={"version-tag " + v.type}>{v.type}</span><button className="row-action" disabled={runtimeLoading} onClick={() => void inspectRuntime(v.id)}>{runtimeLoading ? <LoaderCircle className="spin" size={13} /> : "Check compatibility"} <ArrowUpRight size={13} /></button></div>)}</div>
+            <div className="toolbar"><div className="filter-tabs">{["release","snapshot","old_beta","old_alpha","all"].map(x=><button key={x} className={filter===x?"selected":""} onClick={()=>setFilter(x)}>{x==="all"?"All versions":x==="old_beta"?"Beta":x==="old_alpha"?"Alpha":x[0].toUpperCase()+x.slice(1)+"s"}</button>)}</div><div className="version-tools"><select value={loader} onChange={e => setLoader(e.target.value)} aria-label="Preferred mod loader"><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="quilt">Quilt</option><option value="vanilla">Vanilla</option></select><input className="version-search" value={versionQuery} onChange={e=>setVersionQuery(e.target.value)} placeholder="Search versions…" aria-label="Search versions"/><span className="result-count">{gameVersions.length} versions found</span></div></div>
+            <div className="version-list">{gameVersions.filter(v => (filter === "all" || v.type === filter) && v.id.toLowerCase().includes(versionQuery.toLowerCase())).map(v => <div className="version-row" key={v.id}><div className="version-symbol"><Layers3 size={18} /></div><div className="version-main"><b>Minecraft {v.id}</b><small>{v.type} release <span>·</span> {new Date(v.releaseTime).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</small></div><span className={"version-tag " + v.type}>{v.custom ? "custom" : v.type}</span><button className="row-action" disabled={runtimeLoading} onClick={() => void inspectRuntime(v.id)}>{runtimeLoading ? <LoaderCircle className="spin" size={13} /> : "Check compatibility"} <ArrowUpRight size={13} /></button></div>)}</div>
             {runtimeInfo && <section className="surface runtime-panel"><div><div className="section-kicker">COMPATIBILITY RESOLVED</div><h3>Minecraft {runtimeInfo.gameVersion}</h3><p>{runtimeInfo.generation.replaceAll("-", " ")} · {runtimeInfo.clientModProfile}</p></div><div className="runtime-facts"><span>JAVA <b>{runtimeInfo.javaMajor}</b></span><span>DEFAULT <b>{runtimeInfo.defaultLoader}</b></span><span>AVAILABLE <b>{runtimeInfo.supportedLoaders.join(", ")}</b></span></div><div className="runtime-note">This validates the runtime profile only. Game installation and launching are not implemented yet.</div></section>}
           </>}
 
@@ -237,6 +237,16 @@ export default function App() {
               <section className="surface setting-card"><div className="setting-icon"><ShieldCheck size={19} /></div><div className="setting-label">PRIVACY</div><h3>Account security</h3><p>Ali Client does not ask for or store your passwords.</p><div className="security-value"><span /> Secure by design</div></section>
               <section className="surface setting-card"><div className="setting-icon"><Zap size={19} /></div><div className="setting-label">APPLICATION</div><h3>Ali Client</h3><p>Current application build information.</p><div className="setting-value small-value">Version 0.1.0 <span className="preview-tag">PREVIEW</span></div></section>
             </div>
+            <section className="surface version-admin-panel"><div className="surface-heading"><div><div className="section-kicker">VERSION CONTROL</div><h3>Version administration</h3><p>Owner and Manager permissions for custom versions.</p></div><Shield size={19}/></div>
+            {!versionAdmin.ownerConfigured ? <div className="admin-form"><b>First-time Owner setup</b><p>Create an Owner PIN with at least 8 characters. Only its hash is saved on this device.</p><label>Owner PIN<input type="password" value={ownerPin} onChange={e=>setOwnerPin(e.target.value)} placeholder="At least 8 characters"/></label><button className="button-primary" disabled={ownerPin.length<8||!desktop} onClick={()=>void createOwner()}>Set Owner PIN</button></div> :
+            <div className="admin-form"><div className="admin-status"><span>Owner configured</span><b>{versionAdmin.managerCount} Manager PIN(s)</b></div>
+            <label>Owner PIN<input type="password" value={ownerPin} onChange={e=>setOwnerPin(e.target.value)} placeholder="Required to grant Managers"/></label><label>New Manager PIN<input type="password" value={newManagerPin} onChange={e=>setNewManagerPin(e.target.value)} placeholder="Separate PIN for a Manager"/></label><button className="button-outline" disabled={ownerPin.length<8||newManagerPin.length<8} onClick={()=>void addManager()}>Grant Manager permission</button>
+            <div className="admin-divider"/><label>Manager / Owner PIN<input type="password" value={adminPin} onChange={e=>setAdminPin(e.target.value)} placeholder="Enter authorized PIN to manage versions"/></label>
+            <div className="admin-fields"><label>Version ID<input value={customId} onChange={e=>setCustomId(e.target.value)} placeholder="e.g. 26.4"/></label><label>Category<select value={customType} onChange={e=>setCustomType(e.target.value)}><option value="custom">Custom</option><option value="release">Release</option><option value="snapshot">Snapshot</option><option value="old_beta">Beta</option><option value="old_alpha">Alpha</option></select></label><label className="wide">Metadata URL<input value={customUrl} onChange={e=>setCustomUrl(e.target.value)} placeholder="https://… (HTTPS required)"/></label><label>Java major<input type="number" min="8" max="99" value={customJava} onChange={e=>setCustomJava(e.target.value)}/></label><label>Loader<select value={customLoader} onChange={e=>setCustomLoader(e.target.value)}><option value="vanilla">Vanilla</option><option value="forge">Forge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="neoforge">NeoForge</option></select></label></div>
+            <button className="button-primary" disabled={adminPin.length<8||!customId.trim()||!customUrl.trim()} onClick={()=>void addCustom()}><Plus size={15}/> Add custom version</button>
+            <p className="admin-help">Managers can add and remove custom entries. Only Owner can grant Manager access. Official Mojang versions are read-only.</p>
+            {versionAdmin.customVersions.map(v=><div className="custom-version-row" key={v.id}><span><b>{v.id}</b><small>{v.versionType} · Java {v.javaMajor??"metadata"} · {v.loader}</small></span><button className="delete-button" onClick={()=>void removeCustom(v.id)} aria-label={"Delete "+v.id}><Trash2 size={15}/></button></div>)}</div>}
+            {!desktop&&<p className="admin-help">Open the installed desktop application to configure local permissions.</p>}</section>
           </>}
         </div>
         <footer className="statusbar"><div><span className="status-dot" />{message}</div><span>ALI CLIENT <b>0.1.0</b></span></footer>
