@@ -49,3 +49,12 @@ npm run tauri dev
 
 Frontend preview: \`npm run dev\`  
 Production build: \`npm run tauri build\`
+
+
+## Complete version catalog and version managers
+
+Ali Client reads the complete Mojang Java version manifest instead of limiting the catalog to the newest 100 entries. The catalog includes release, snapshot, old beta, and old alpha entries published in the manifest; newly published entries appear after refreshing the manifest. A future release such as 26.4 appears when Mojang publishes it.
+
+The Settings page contains local Version Administration. On first use, the device owner creates an Owner PIN (minimum 8 characters). The Owner can grant separate Manager PINs. Owner and Managers can add or remove custom version metadata entries; only the Owner can grant Manager access. PINs are stored as hashes in the app data directory, not in the repository. Custom metadata URLs must use HTTPS.
+
+Custom entries and runtime compatibility profiles are catalog/management features only. They do not mean every historical installer, loader, library/native dependency, asset set, or game process is implemented or launch-tested. Official entries remain sourced from Mojang.
