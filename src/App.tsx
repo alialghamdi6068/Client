@@ -33,15 +33,26 @@ export default function App() {
   const [filter, setFilter] = useState("release");
   const [loader, setLoader] = useState("fabric");
   const [runtimeInfo, setRuntimeInfo] = useState<RuntimeProfile | null>(null);
-  const [runtimeLoading, setRuntimeLoading] = useState(false);\n  const [versionAdmin, setVersionAdmin] = useState<VersionAdminState>({ownerConfigured:false,managerCount:0,customVersions:[]});\n  const [versionQuery,setVersionQuery]=useState("");\n  const [ownerPin,setOwnerPin]=useState("");\n  const [newManagerPin,setNewManagerPin]=useState("");\n  const [adminPin,setAdminPin]=useState("");\n  const [customId,setCustomId]=useState("");\n  const [customType,setCustomType]=useState("custom");\n  const [customUrl,setCustomUrl]=useState("");\n  const [customJava,setCustomJava]=useState("21");\n  const [customLoader,setCustomLoader]=useState("vanilla");
+  const [runtimeLoading, setRuntimeLoading] = useState(false);
+  const [versionAdmin, setVersionAdmin] = useState<VersionAdminState>({ownerConfigured:false,managerCount:0,customVersions:[]});
+  const [versionQuery,setVersionQuery]=useState("");
+  const [ownerPin,setOwnerPin]=useState("");
+  const [newManagerPin,setNewManagerPin]=useState("");
+  const [adminPin,setAdminPin]=useState("");
+  const [customId,setCustomId]=useState("");
+  const [customType,setCustomType]=useState("custom");
+  const [customUrl,setCustomUrl]=useState("");
+  const [customJava,setCustomJava]=useState("21");
+  const [customLoader,setCustomLoader]=useState("vanilla");
 
   const active = users.find(p => p.id === selected) || users[0];
   const latest = gameVersions.find(v => v.type === "release");
 
   async function refresh() {
     try {
-      const [v, p] = await Promise.all([versions(), profiles()]);
-      setGameVersions(v);
+      const [v, p, admin] = await Promise.all([versions(), profiles(), versionAdminState()]);
+      setVersionAdmin(admin);
+      setGameVersions([...v, ...admin.customVersions.map(x => ({ id: x.id, type: x.versionType, url: x.metadataUrl, releaseTime: x.createdAt, custom: true, metadataUrl: x.metadataUrl, javaMajor: x.javaMajor ?? undefined, loader: x.loader }))]);
       setUsers(p);
       if (!selected && p[0]) setSelected(p[0].id);
     } catch (e) {
@@ -54,7 +65,13 @@ export default function App() {
     void javaVersion().then(setJava).catch(() => setJava("Not detected"));
   }, []);
 
-  async function refreshAdmin(){try{const s=await versionAdminState();setVersionAdmin(s);setGameVersions(current=>[...current.filter(v=>!v.custom),...s.customVersions.map(c=>({id:c.id,type:c.versionType,url:c.metadataUrl,releaseTime:c.createdAt,custom:true,metadataUrl:c.metadataUrl,javaMajor:c.javaMajor??undefined,loader:c.loader}))]);}catch(e){setMessage(String(e));}}\n  async function createOwner(){try{await setupVersionOwner(ownerPin);setOwnerPin("");await refreshAdmin();setMessage("Owner security configured");}catch(e){setMessage(String(e));}}\n  async function addManager(){try{await grantVersionManager(ownerPin,newManagerPin);setNewManagerPin("");await refreshAdmin();setMessage("Manager permission granted");}catch(e){setMessage(String(e));}}\n  async function addCustom(){try{await saveCustomVersion({pin:adminPin,id:customId.trim(),versionType:customType,metadataUrl:customUrl.trim(),javaMajor:customJava?Number(customJava):null,loader:customLoader});setCustomId("");setCustomUrl("");await refreshAdmin();setMessage("Custom version added");}catch(e){setMessage(String(e));}}\n  async function removeCustom(id:string){try{await deleteCustomVersion(adminPin,id);await refreshAdmin();setMessage("Custom version removed");}catch(e){setMessage(String(e));}}\n\n  async function create() {
+  async function refreshAdmin(){try{const s=await versionAdminState();setVersionAdmin(s);setGameVersions(current=>[...current.filter(v=>!v.custom),...s.customVersions.map(c=>({id:c.id,type:c.versionType,url:c.metadataUrl,releaseTime:c.createdAt,custom:true,metadataUrl:c.metadataUrl,javaMajor:c.javaMajor??undefined,loader:c.loader}))]);}catch(e){setMessage(String(e));}}
+  async function createOwner(){try{await setupVersionOwner(ownerPin);setOwnerPin("");await refreshAdmin();setMessage("Owner security configured");}catch(e){setMessage(String(e));}}
+  async function addManager(){try{await grantVersionManager(ownerPin,newManagerPin);setNewManagerPin("");await refreshAdmin();setMessage("Manager permission granted");}catch(e){setMessage(String(e));}}
+  async function addCustom(){try{await saveCustomVersion({pin:adminPin,id:customId.trim(),versionType:customType,metadataUrl:customUrl.trim(),javaMajor:customJava?Number(customJava):null,loader:customLoader});setCustomId("");setCustomUrl("");await refreshAdmin();setMessage("Custom version added");}catch(e){setMessage(String(e));}}
+  async function removeCustom(id:string){try{await deleteCustomVersion(adminPin,id);await refreshAdmin();setMessage("Custom version removed");}catch(e){setMessage(String(e));}}
+
+  async function create() {
     try {
       const p = await addProfile(username.trim());
       setUsers(current => [...current, p]);
